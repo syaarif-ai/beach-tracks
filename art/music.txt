@@ -1,0 +1,14 @@
+The music was made on this computer with ACE Music V1 Flash (C:\Tools\ACE-Music-V1-Flash) and cut into loops with art/loop.py.
+
+  acemusic.exe service start --staged
+  acemusic.exe run "<description>" --lyrics "<parts>" --duration 80 --seed 27 -o run.wav
+  python art/loop.py run.wav lib/music/run.mp3 36
+  acemusic.exe service stop
+
+run.mp3   (80 s, seed 27)
+  Bright, bouncy children's beach adventure game music, purely instrumental, 126 bpm, major key. A catchy whistled and marimba lead melody over cheerful ukulele strumming, hand claps, shakers, light bongos, plucky bass and soft glockenspiel sparkles. Sunny, playful, energetic and friendly, steady groove from the first beat, clean polished production, no vocals.
+  [Intro - Ukulele and Claps, Full Groove at Once] [A Section - Marimba and Whistle Melody] [B Section - Glockenspiel Answer, Bongos] [A Section - Melody Returns, Fuller] [Bridge - Playful Ukulele and Claps] [Climax - Full Band, Happy Melody] [Outro - Groove Keeps Going]
+
+menu.mp3  (50 s, seed 5)
+  Gentle, dreamy children's storybook music, purely instrumental, 92 bpm, major key. Soft ukulele fingerpicking, warm music box and marimba, light shaker, mellow bass and quiet ocean-breeze pads. Calm, sweet, welcoming, simple hummable melody, clean production, no vocals.
+  [Intro - Soft Ukulele] [A Section - Music Box Melody] [B Section - Marimba Answer] [A Section - Melody Returns] [Outro - Soft Ukulele]
