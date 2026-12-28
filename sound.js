@@ -24,10 +24,12 @@ const sound = (() => {
     if (!file.ok) throw new Error(file.status);
     const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
     const source = ctx.createBufferSource(), gain = ctx.createGain();
-    Object.assign(source, { buffer, loop: true, loopStart: MARGIN, loopEnd: buffer.duration - MARGIN });
+    const safeMargin = buffer.duration > 2 * MARGIN ? MARGIN : 0;
+    const len = Math.max(0.05, buffer.duration - 2 * safeMargin);
+    Object.assign(source, { buffer, loop: true, loopStart: safeMargin, loopEnd: buffer.duration - safeMargin });
     gain.gain.value = 0;
     source.connect(gain).connect(musicOut);
-    tunes[name] = { source, gain, playing: false, pos: 0, at: 0, length: buffer.duration - 2 * MARGIN };
+    tunes[name] = { source, gain, playing: false, pos: 0, at: 0, length: len };
   }
 
   function beep(freq, len, vol = 0.07, to = freq, type = 'triangle', delay = 0) {
