@@ -112,17 +112,23 @@ function setup() {
   button.onclick = async () => {
     button.disabled = true;
     status.textContent = 'Starting the camera…';
+    let detector = null, stream = null;
     try {
-      const detector = await make('GPU').catch(() => make('CPU'));
-      video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera unavailable');
+      stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+      detector = await make('GPU').catch(() => make('CPU'));
+      video.srcObject = stream;
       await video.play();
       document.getElementById('view').hidden = false;
       document.body.classList.add('cam');
       button.hidden = true;
       document.getElementById('cam').prepend(status); // from now on it is also visible during the run
       resize(); // makes room for the picture
-      watch(detector, () => make('CPU'), video, status);
+      watch(detector, () => make('CPU'), video, status, stream);
     } catch (e) {
+      detector?.close();
+      stream?.getTracks().forEach(t => t.stop());
+      video.srcObject = null;
       console.error(e);
       button.disabled = false;
       status.textContent = 'The camera did not start. Allow the camera, then try again.';
@@ -130,16 +136,17 @@ function setup() {
   };
 }
 
-function watch(detector, slower, video, status) {
+function watch(detector, slower, video, status, stream) {
   const track = createTracker(), began = performance.now();
-  let lastTime = -1, busy = false, looked = -1e9, cameraLane = 0, found = null, everSeen = false, said = 0;
+  let lastTime = -1, busy = false, looked = -1e9, cameraLane = 0, found = null, everSeen = false, said = 0, disconnected = false;
   let lastUp = -1e9, upSince = 0, wasUp = false, oneUp = 0, lastOne = -1e9, armed = false, lastMode = '', modeSince = 0;
   const zones = [0, 1, 2].map(i => document.getElementById('zone' + i)), spot = document.getElementById('spot');
   const say = text => { if (status.textContent !== text) status.textContent = text; };
+  stream?.getVideoTracks?.()[0]?.addEventListener('ended', () => { disconnected = true; say('Camera disconnected.'); });
   (function loop() {
     requestAnimationFrame(loop);
     const now = performance.now();
-    if (!detector || busy || video.readyState < 2 || !video.videoWidth || !video.videoHeight || video.currentTime === lastTime || now - looked < detector.gap) return;
+    if (disconnected || !detector || busy || video.readyState < 2 || !video.videoWidth || !video.videoHeight || video.currentTime === lastTime || now - looked < detector.gap) return;
     lastTime = video.currentTime; looked = now; busy = true;
     detector.detect(video, now).catch(e => { console.warn(e); return null; }).then(seen => { busy = false; found = seen; react(now); });
   })();
