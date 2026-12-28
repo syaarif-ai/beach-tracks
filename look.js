@@ -126,7 +126,9 @@ function setMood(progress, scene, hemi, sunLight) {
 // Desktop: soft bloom and gentle vignette.
 // Phones (especially when screen-sharing to a TV with camera tracking): render directly to canvas to save ~50% GPU time and battery.
 function makePainter(renderer, scene, camera) {
-  if (typeof PHONE !== 'undefined' && PHONE) {
+  const gl = renderer.getContext();
+  const canBloom = renderer.capabilities.isWebGL2 && Boolean(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+  if ((typeof PHONE !== 'undefined' && PHONE) || !canBloom) {
     return {
       resize() {},
       render(clock, dist) {
@@ -160,8 +162,9 @@ function makePainter(renderer, scene, camera) {
   return {
     resize() {
       const s = renderer.getDrawingBufferSize(new THREE.Vector2());
-      full.setSize(s.x, s.y);
-      for (const t of [a, b]) t.setSize(Math.ceil(s.x / 4), Math.ceil(s.y / 4));
+      const w = Math.max(1, s.x), h = Math.max(1, s.y);
+      full.setSize(w, h);
+      for (const t of [a, b]) t.setSize(Math.max(1, Math.ceil(w / 4)), Math.max(1, Math.ceil(h / 4)));
     },
     render(clock, dist) {
       time.value = clock; travelled.value = dist;
