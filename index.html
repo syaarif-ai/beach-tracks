@@ -173,8 +173,8 @@ const HATS = [
     { id: 'crown', slot: 'hat', icon: '👑', label: 'King', need: 10 },
   ],
 ];
-const ABDURRAHMAN_HATS = [
-  // Special present set when the boy's name is Abdurrahman (all 4 worn together -> Mosque finish!)
+const SPECIAL_BOY_HATS = [
+  // Special boy present set (all 4 worn together -> Mosque finish!)
   { id: 'none', slot: 'all', icon: '😊', label: 'None', need: 0 },
   { id: 'peci', slot: 'hat', icon: '🧢', label: 'Peci', need: 1 },
   { id: 'sarung', slot: 'waist', icon: '🟩', label: 'Sarung', need: 3 },
@@ -189,12 +189,21 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 
 // ---------- Renderer and scene
 const PHONE = matchMedia('(pointer: coarse)').matches; // phones and tablets get lighter models, shadows, textures and pixels
-const renderer = new THREE.WebGLRenderer({ antialias: PHONE, powerPreference: 'high-performance' });
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: PHONE, powerPreference: 'high-performance' });
+} catch (e) {
+  msg.textContent = '3D graphics (WebGL) could not start on this device.';
+  console.error(e);
+  throw e;
+}
 const SHARPEST = Math.min(window.devicePixelRatio || 1, PHONE ? 1.5 : 2);
 renderer.setPixelRatio(SHARPEST);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = PHONE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mode === 'run') mode = 'pause'; });
+renderer.domElement.addEventListener('webglcontextrestored', () => { resize(); if (mode === 'pause') mode = 'run'; });
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(LOOK.fog, 26, 85);
 makeSky(scene);
@@ -215,6 +224,7 @@ scene.add(sunLight);
 
 const painter = makePainter(renderer, scene, camera);
 function resize() {
+  if (innerWidth < 1 || innerHeight < 1) return;
   renderer.setSize(innerWidth, innerHeight);
   painter.resize();
   camera.aspect = innerWidth / innerHeight;
@@ -621,7 +631,7 @@ function attachFallbackHat(headSlot, bodySlot, gear) {
       part(bodySlot, 'box', '#d4af37', 0, 1.03, 0.23, 0.08, 0.38, 0.03);
       part(bodySlot, 'tube', '#faf7f0', 0, 1.26, 0, 0.18, 0.08, 0.18);
     } else if (id === 'sajadah') {
-      // Unrolled emerald & gold flying prayer mat beneath Abdurrahman's seated hips
+      // Unrolled emerald & gold flying prayer mat beneath seated runner's hips
       const matG = group(bodySlot, 0, 0.56, 0.14);
       part(matG, 'box', '#0f766e', 0, 0, 0, 1.18, 0.06, 1.72);
       part(matG, 'box', '#facc15', 0, 0.032, 0, 1.24, 0.014, 1.78);
@@ -906,18 +916,21 @@ function boostPad(g) {
 
 const castle = group(scene);
 let blenderCastleModel = null, mosqueModel = null, finishIsMosque = null;
+const buntingCurve = new THREE.QuadraticBezierCurve3(
+  new THREE.Vector3(-4.4, 4.28, 5.2),
+  new THREE.Vector3(0, 2.95, 5.2),
+  new THREE.Vector3(4.4, 4.28, 5.2)
+);
+const buntingRopeGeo = new THREE.TubeGeometry(buntingCurve, 18, 0.032, 5, false);
 function addBunting(colors) {
   for (const s of [-1, 1]) {
     part(castle, 'tube', '#fff6ea', s * 4.4, 2.2, 5.2, 0.09, 4.4, 0.09);
     part(castle, 'ball', '#ffd166', s * 4.4, 4.5, 5.2, 0.22);
   }
   // Graceful catenary rope spanning the entrance with colorful triangular pennants
-  const p0 = new THREE.Vector3(-4.4, 4.28, 5.2), p1 = new THREE.Vector3(4.4, 4.28, 5.2);
-  const mid = new THREE.Vector3(0, 2.95, 5.2);
-  const curve = new THREE.QuadraticBezierCurve3(p0, mid, p1);
-  castle.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.032, 5, false), mat('#fff6ea')));
+  castle.add(new THREE.Mesh(buntingRopeGeo, mat('#fff6ea')));
   for (let k = 1; k <= 9; k++) {
-    const pt = curve.getPoint(k / 10);
+    const pt = buntingCurve.getPoint(k / 10);
     const flag = part(castle, 'cone', colors[k % colors.length], pt.x, pt.y - 0.3, pt.z, 0.28, 0.56, 0.12);
     flag.rotation.z = Math.PI; flag.castShadow = false;
   }
@@ -1063,8 +1076,8 @@ function buildMosque() {
   part(root, 'box', '#e6dac3', 0, 0.12, 1.3, 12.2, 0.24, 6.2).receiveShadow = true;
   part(root, 'box', '#f8f2e4', 0, 0.28, 1.0, 11.4, 0.14, 5.2).receiveShadow = true;
   part(root, 'box', '#f8f2e4', 0, 0.08, 4.7, 5.0, 0.16, 0.9).castShadow = false;
-  part(root, 'box', '#facc15', 0, 0.358, 2.7, 2.42, 0.012, 2.9).castShadow = false;
-  part(root, 'box', '#0f766e', 0, 0.366, 2.7, 2.2, 0.014, 2.78).castShadow = false;
+  part(root, 'box', '#facc15', 0, 0.358, 1.48, 2.42, 0.012, 5.34).castShadow = false;
+  part(root, 'box', '#0f766e', 0, 0.366, 1.48, 2.2, 0.014, 5.2).castShadow = false;
 
   // Low courtyard side balustrades, corner lantern pedestals & potted emerald palms
   for (const s of [-1, 1]) {
@@ -1080,8 +1093,10 @@ function buildMosque() {
     part(root, 'ball', '#22c55e', s * 5.2, 1.32, 3.18, 0.3, 0.32, 0.3).castShadow = false;
   }
 
-  // Main prayer hall body (front face at z = 1.55)
-  part(root, 'box', '#fffaf0', 0, 2.15, -0.35, 9.2, 3.6, 3.8);
+  // Main prayer hall body with recessed central doorway chamber (front face at z = 1.55)
+  part(root, 'box', '#fffaf0', -2.95, 2.15, -0.35, 3.3, 3.6, 3.8);
+  part(root, 'box', '#fffaf0', 2.95, 2.15, -0.35, 3.3, 3.6, 3.8);
+  part(root, 'box', '#fffaf0', 0, 2.15, -1.75, 2.6, 3.6, 1.0);
   // Decorative turquoise-and-gold tile frieze band across the entire facade
   const frieze = new THREE.Mesh(GEO.box, tileMat);
   frieze.position.set(0, 3.72, 1.56); frieze.scale.set(9.35, 0.52, 0.14);
@@ -1131,13 +1146,18 @@ function buildMosque() {
   for (const s of [-1, 1]) part(root, 'ball', '#facc15', s * 1.25, 4.18, 2.74, 0.24, 0.24, 0.06).material = goldMat;
   // Warm glowing sanctuary interior & slightly ajar dark-wood gold double doors (clearly visible inside alcove!)
   const sanctGlow = new THREE.MeshBasicMaterial({ color: '#ffea9f' });
-  part(root, 'box', '#ffea9f', 0, 2.15, 1.58, 2.6, 3.6, 0.08).material = sanctGlow;
+  const sanctWall = new THREE.MeshBasicMaterial({ color: '#fff3c4' });
+  part(root, 'box', '#ffea9f', 0, 2.15, -1.21, 2.58, 3.58, 0.08).material = sanctGlow;
+  for (const s of [-1, 1]) part(root, 'box', '#fff3c4', s * 1.26, 2.15, 0.17, 0.06, 3.58, 2.74).material = sanctWall;
+  part(root, 'box', '#fff3c4', 0, 3.88, 0.17, 2.52, 0.08, 2.74).material = sanctWall;
+  root.userData.doors = [];
   for (const s of [-1, 1]) {
     const dg = group(root, s * 0.98, 1.55, 1.92);
     dg.rotation.y = -s * 0.42;
     part(dg, 'box', '#5c2d16', -s * 0.42, 0, 0, 0.84, 2.38, 0.1).castShadow = false;
     part(dg, 'box', '#facc15', -s * 0.42, 0.2, 0.06, 0.54, 0.85, 0.03).material = goldMat;
     part(dg, 'ball', '#facc15', -s * 0.72, -0.05, 0.07, 0.065).material = goldMat;
+    root.userData.doors.push([dg, s]);
   }
   // Hanging golden mosque fanous lantern suspended inside the open arch
   part(root, 'tube', '#facc15', 0, 3.5, 2.18, 0.02, 0.72, 0.02).material = goldMat;
@@ -1225,13 +1245,20 @@ castle.visible = false;
 
 // ---------- Names & saved progress (strictly localStorage)
 let names = [], naming = null, renaming = false;
-try { const n = JSON.parse(localStorage.getItem('beach-tracks-names')); if (Array.isArray(n)) names = n; } catch {}
-const isAbdurrahman = i => i === 1 && /^abdurr?ahman$/.test((names[i] || '').trim().toLowerCase());
+try { const n = JSON.parse(localStorage.getItem('beach-tracks-names')); if (Array.isArray(n)) names = n.map(v => typeof v === 'string' ? v : ''); } catch {}
+const SPECIAL_NAME_HASHES = [3249319920, 481301712];
+function hashName(s) {
+  let h = 0x811c9dc5;
+  for (let k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = Math.imul(h, 0x01000193); }
+  return h >>> 0;
+}
+window.isSpecialBoyName = s => SPECIAL_NAME_HASHES.includes(hashName(String(s || '').trim().toLowerCase()));
+const isSpecialBoy = i => i === 1 && window.isSpecialBoyName(names[i]);
 // Each kid has 4 distinct slots so all unlocked presents can be worn at the same time (no double hat/glasses).
 const GEAR_SLOTS = [['eye', 'neck', 'back', 'hat'], ['eye', 'waist', 'back', 'hat']];
-const ABDURRAHMAN_SLOTS = ['hat', 'waist', 'shirt', 'back'];
-const gearSlotsFor = i => isAbdurrahman(i) ? ABDURRAHMAN_SLOTS : GEAR_SLOTS[i];
-const hatsFor = i => isAbdurrahman(i) ? ABDURRAHMAN_HATS : HATS[i];
+const SPECIAL_BOY_SLOTS = ['hat', 'waist', 'shirt', 'back'];
+const gearSlotsFor = i => isSpecialBoy(i) ? SPECIAL_BOY_SLOTS : GEAR_SLOTS[i];
+const hatsFor = i => isSpecialBoy(i) ? SPECIAL_BOY_HATS : HATS[i];
 const OLD_GEAR_MAP = { flower: ['neck', 'lei'], bow: ['back', 'wings'], cap: ['waist', 'sash'], pirate: ['back', 'cape'] };
 const emptyGear = i => Object.fromEntries(gearSlotsFor(i).map(s => [s, null]));
 let progress = { stars: [0, 0], best: [0, 0], gear: [emptyGear(0), emptyGear(1)] };
@@ -1279,14 +1306,15 @@ function validGear(i, gear) {
   return out;
 }
 function wearingSajadah(i = 1) {
-  return isAbdurrahman(i) && validGear(i, progress.gear[i]).back === 'sajadah';
+  return isSpecialBoy(i) && validGear(i, progress.gear[i]).back === 'sajadah';
 }
 function wearingMosqueSet(i = 1) {
-  if (!isAbdurrahman(i)) return false;
+  if (!isSpecialBoy(i)) return false;
   const g = validGear(i, progress.gear[i]);
   return g.hat === 'peci' && g.waist === 'sarung' && g.shirt === 'koko' && g.back === 'sajadah';
 }
 window.isRidingSajadah = i => wearingSajadah(i);
+window.isEnteringMosque = i => mode === 'done' && runIsMosque && i === who;
 window.equipped = [validGear(0, progress.gear[0]), validGear(1, progress.gear[1])];
 function syncGear(i) {
   const g = validGear(i, progress.gear[i]);
@@ -1336,7 +1364,7 @@ function renderHats() {
 // ---------- State
 let mode = 'menu', who = 0, dist = 0, ran = 0, coins = 0, things = [], nextAt = 0, castleAt = 0;
 let lane = 0, x = 0, jumpT = 0, jumpPower = 1, duckT = 0, duckHeld = false, ouch = 0, waiting = null, waitLeft = 0, clock = 0;
-let combo = 0, comboTimer = 0, streak = 0, cleans = 0, magnetT = 0, starT = 0, starDuration = STAR_TIME, runIsMosque = false, nextFirework = 0, rainbowT = 0;
+let combo = 0, comboTimer = 0, streak = 0, cleans = 0, magnetT = 0, starT = 0, starDuration = STAR_TIME, runIsMosque = false, mosqueEnterT = 0, mosqueEntered = false, nextFirework = 0, rainbowT = 0;
 let spawnCount = 0, turboSpawned = 0, jumpSpawned = 0;
 let taught = {};
 let hands = null, lastMenuWho = who;
@@ -1376,10 +1404,11 @@ addEventListener('keydown', e => {
   else if (k === 'escape') showMenu('Choose your runner!');
 });
 addEventListener('keyup', e => { if (['arrowdown', 's'].includes(e.key.toLowerCase())) duckHeld = false; });
+addEventListener('blur', () => { duckHeld = false; });
 let touch = null;
-renderer.domElement.addEventListener('pointerdown', e => { touch = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerdown', e => { if (!touch) touch = [e.clientX, e.clientY, e.pointerId]; });
 renderer.domElement.addEventListener('pointerup', e => {
-  if (!touch) return;
+  if (!touch || e.pointerId !== touch[2]) return;
   const dx = e.clientX - touch[0], dy = e.clientY - touch[1];
   touch = null;
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) jump();
@@ -1387,6 +1416,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   else if (dy < 0) jump();
   else duck();
 });
+renderer.domElement.addEventListener('pointercancel', e => { if (touch && e.pointerId === touch[2]) touch = null; });
 
 // ---------- Game flow
 function reset() {
@@ -1395,6 +1425,8 @@ function reset() {
   spawnCount = turboSpawned = jumpSpawned = 0;
   starDuration = STAR_TIME;
   things = []; nextAt = 20; castleAt = 0; castle.visible = false;
+  mosqueEnterT = 0; mosqueEntered = false;
+  if (mosqueModel?.userData?.doors) for (const [dg, s] of mosqueModel.userData.doors) dg.rotation.y = -s * 0.42;
   taught = {}; $('stars').hidden = true;
   lane = x = jumpT = duckT = ouch = 0; jumpPower = 1; duckHeld = false; waiting = null;
   nextDolphin = 4; for (const d of dolphins) { d.t = -1; d.obj.visible = false; }
@@ -1419,7 +1451,8 @@ function calcStars(earnedCoins, cleanClears) {
   return s;
 }
 function finish() {
-  mode = 'done'; waiting = null; jumpT = duckT = 0; magnetT = starT = 0;
+  mode = 'done'; waiting = null; jumpT = duckT = 0; jumpPower = 1; magnetT = starT = 0;
+  mosqueEnterT = 0; mosqueEntered = false;
   nextFirework = 0.25;
   fx.burst(dist, 0, 2.5, 90, ['#ff5d73', '#ffc61a', '#37b24d', '#2f9be0', '#b57bff', '#ffffff'], 7);
   const won = calcStars(coins, cleans);
@@ -1691,7 +1724,8 @@ function moveBody(dt) {
 
 function animate(dt) {
   moveBody(dt);
-  turned = mode === 'done' ? Math.min(1, turned + dt * 1.8) : 0;
+  turned = mode === 'done' && !runIsMosque ? Math.min(1, turned + dt * 1.8) : 0;
+  if (mode === 'done' && runIsMosque) mosqueEnterT += dt;
   if (mode !== 'pause') clock += dt;
 
   // Smooth storybook time-of-day shift across the run!
@@ -1701,6 +1735,10 @@ function animate(dt) {
   beachTex.offset.y = trackTex.offset.y = wrap(dist / TILE, 1);
   for (const p of props) p.obj.position.z = wrap(p.base + dist, 90) - 80;
   if (castleAt) castle.position.z = -(castleAt - dist);
+  if (mosqueModel?.userData?.doors) {
+    const doorU = mode === 'done' && runIsMosque ? THREE.MathUtils.smoothstep(mosqueEnterT, 0.15, 1.15) : 0;
+    for (const [dg, s] of mosqueModel.userData.doors) dg.rotation.y = -s * THREE.MathUtils.lerp(0.42, 1.42, doorU);
+  }
 
   // Jumping dolphins in the sea!
   if (mode === 'run' || mode === 'done') {
@@ -1743,16 +1781,18 @@ function animate(dt) {
   for (const t of things) {
     if (t.yeet) {
       // Cartoon knockback! Rammed crabs, gulls, and sand walls tumble sky-high off the beach.
-      const y = t.yeet;
-      y.t += dt;
-      t.obj.position.x += y.vx * dt;
-      t.obj.position.y += y.vy * dt;
-      t.obj.position.z = -(t.at - dist) + y.vz * y.t;
-      y.vy -= 18 * dt;
-      t.obj.rotation.x += y.rx * dt;
-      t.obj.rotation.y += y.ry * dt;
-      t.obj.rotation.z += y.rz * dt;
-      t.obj.scale.setScalar(Math.max(0.05, 1 - y.t * 0.45));
+      if (mode !== 'pause') {
+        const y = t.yeet;
+        y.t += dt;
+        t.obj.position.x += y.vx * dt;
+        t.obj.position.y += y.vy * dt;
+        t.obj.position.z = -(t.at - dist) + y.vz * y.t;
+        y.vy -= 18 * dt;
+        t.obj.rotation.x += y.rx * dt;
+        t.obj.rotation.y += y.ry * dt;
+        t.obj.rotation.z += y.rz * dt;
+        t.obj.scale.setScalar(Math.max(0.05, 1 - y.t * 0.45));
+      }
       continue;
     }
     t.obj.position.z = -(t.at - dist);
@@ -1792,7 +1832,7 @@ function animate(dt) {
       magArcMat.opacity = 0.55 + Math.sin(clock * 12) * 0.3;
     }
     if (d.springTop && d.springCoil) {
-      if (t.boing > 0) t.boing = Math.max(0, t.boing - dt * 3.5);
+      if (mode !== 'pause' && t.boing > 0) t.boing = Math.max(0, t.boing - dt * 3.5);
       const sq = 0.84 + Math.sin(clock * 6.5) * 0.16 + (t.boing ? Math.sin(t.boing * Math.PI * 3) * 0.55 * t.boing : 0);
       d.springCoil.scale.y = Math.max(0.45, sq);
       d.springTop.position.y = 0.1 + 0.56 * d.springCoil.scale.y;
@@ -1823,7 +1863,8 @@ function animate(dt) {
       r.legs[0].rotation.set(swing, 0, 0); r.legs[1].rotation.set(-swing, 0, 0);
       r.arms[0].rotation.x = -swing; r.arms[1].rotation.x = swing;
     }
-    const cheer = mode === 'done' || (!playing && i === 1);
+    const enteringMosque = mode === 'done' && runIsMosque && i === who;
+    const cheer = (mode === 'done' && !enteringMosque) || (!playing && i === 1);
     r.arms[0].rotation.z = cheer ? -2.6 : onSajadah ? -0.45 : -0.12;
     r.arms[1].rotation.z = cheer ? 2.6 : onSajadah ? 0.45 : 0.12;
     r.body.scale.y = duckT ? 0.55 : 1;
@@ -1833,6 +1874,29 @@ function animate(dt) {
     if (!playing) {
       r.root.position.set(i ? 1 : -1, onSajadah ? bob : Math.abs(Math.sin(clock * 2 + i)) * 0.08, 1);
       r.root.rotation.set(0, 0, 0); r.root.scale.setScalar(1);
+    } else if (enteringMosque) {
+      const { lerp, smoothstep, clamp } = THREE.MathUtils;
+      const centerU = smoothstep(mosqueEnterT, 0, 1.1);
+      const glideU = smoothstep(mosqueEnterT, 0, 2.65);
+      const stepU = smoothstep(mosqueEnterT, 0.7, 1.35);
+      const fadeU = smoothstep(mosqueEnterT, 2.2, 2.75);
+      const rx = lerp(x * LANE, 0, centerU);
+      const ry = lerp(0, 0.38, stepU) + bob;
+      const rz = lerp(0, castle.position.z - 0.85, glideU);
+      const dxRem = (0 - x * LANE) * (1 - centerU);
+      r.root.position.set(rx, ry, rz);
+      r.root.rotation.set(0, Math.PI + clamp(-dxRem * 0.14, -0.35, 0.35), clamp(dxRem * 0.04, -0.1, 0.1));
+      r.root.scale.setScalar(Math.max(0.001, 1 - fadeU));
+      r.root.visible = mosqueEnterT < 2.75;
+      if (mosqueEnterT < 2.35 && (rainbowT -= dt) < 0) {
+        rainbowT = 0.07;
+        fx.rainbow(dist - rz, rx, ry + 0.15);
+      }
+      if (!mosqueEntered && mosqueEnterT >= 2.15) {
+        mosqueEntered = true;
+        fx.firework(dist, 0, 2.1, castle.position.z + 1.4, '#ffe03d');
+        sound.coin(5);
+      }
     } else {
       r.root.position.set(x * LANE, body.air + (mode === 'done' ? (onSajadah ? bob : Math.abs(Math.sin(clock * 6)) * 0.4) : 0), 0);
       r.root.rotation.y = Math.PI * (1 - THREE.MathUtils.smoothstep(turned, 0, 1)) - body.vx * 0.045;
@@ -1870,10 +1934,18 @@ function animate(dt) {
   if (mode === 'menu' && naming === null && who !== lastMenuWho) { lastMenuWho = who; renderHats(); }
 
   if (playing) {
-    const { lerp, smoothstep } = THREE.MathUtils, t = smoothstep(turned, 0, 1), cx = lerp(x * 0.7, x * LANE, t);
-    const airCam = Math.max(0, body.air - 1.3) * 0.45;
-    camera.position.set(cx, lerp(ZOOM * 0.62, 2, t) - body.dip + airCam, lerp(ZOOM, 5.2, t));
-    camera.lookAt(cx, lerp(0.9, 1.1, t) + airCam, lerp(-5, 0, t));
+    const { lerp, smoothstep } = THREE.MathUtils;
+    if (mode === 'done' && runIsMosque) {
+      const camU = smoothstep(mosqueEnterT, 0, 2.0);
+      const cx = lerp(x * 0.7, 0, camU);
+      camera.position.set(cx, lerp(ZOOM * 0.62, 3.4, camU), lerp(ZOOM, 3.2, camU));
+      camera.lookAt(cx, lerp(0.9, 2.3, camU), lerp(-5, castle.position.z + 1.5, camU));
+    } else {
+      const t = smoothstep(turned, 0, 1), cx = lerp(x * 0.7, x * LANE, t);
+      const airCam = Math.max(0, body.air - 1.3) * 0.45;
+      camera.position.set(cx, lerp(ZOOM * 0.62, 2, t) - body.dip + airCam, lerp(ZOOM, 5.2, t));
+      camera.lookAt(cx, lerp(0.9, 1.1, t) + airCam, lerp(-5, 0, t));
+    }
   } else { camera.position.set(0, 2.1, 6.4); camera.lookAt(0, 1.2, 0); }
 }
 
@@ -1897,8 +1969,8 @@ function drawHud() {
   if (mode === 'pause') text = '⏸ Paused';
   else if (waiting) { text = word(waiting); bouncing = true; } // always show bold TV-readable arrow during slow-mo!
   else if (ouch) text = 'Oops! Keep going!';
-  else {
-    const next = things.find(t => !t.done && !t.ok && t.kind !== 'coin' && t.kind !== 'magnet' && t.kind !== 'star' && t.kind !== 'pad' && t.at > dist && t.at - dist < 13 && (needsAction(t) || t.kind === 'sand') && hitsLane(t));
+  else if (starT <= 0) {
+    const next = things.find(t => !t.done && !t.ok && t.kind !== 'coin' && t.kind !== 'magnet' && t.kind !== 'star' && t.kind !== 'pad' && t.at > dist && t.at - dist < 13 && (needsAction(t) || t.kind === 'sand') && !(t.kind === 'gull' && jumpT > 0 && jumpPower > 1) && hitsLane(t));
     if (next && !next.waited) {
       if (next.lanes.length < 3) {
         const free = [-1, 0, 1].filter(l => !next.lanes.includes(l)).sort((a, b) => Math.abs(a - lane) - Math.abs(b - lane))[0];
