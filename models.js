@@ -185,7 +185,7 @@ function buildHeadPart(add, hatId, topY, eyeY, faceZ) {
     }
     add(new THREE.SphereGeometry(0.022, 8, 6), '#ffd84d', 0, topY + 0.128, 0.005, 0, 0, 0, 1, 1, 1, '#5a3600');
   } else if (hatId === 'peci') {
-    // Abdurrahman: sculpted oval boat-shaped Indonesian velvet songkok with center crease, gold trim & crescent pin
+    // Special boy set: sculpted oval boat-shaped Indonesian velvet songkok with center crease, gold trim & crescent pin
     const peciGeo = new THREE.CylinderGeometry(0.156, 0.168, 0.132, 28, 6);
     const pp = peciGeo.attributes.position;
     for (let k = 0; k < pp.count; k++) {
@@ -315,7 +315,7 @@ function buildTorsoPart(parent, addTo, itemId, anim) {
     parent.add(pivot);
     anim.cape = pivot;
   } else if (itemId === 'sarung') {
-    // Abdurrahman: flared woven emerald-gold checkered sarung with front tumpal pleat panel
+    // Special boy set: flared woven emerald-gold checkered sarung with front tumpal pleat panel
     const sarMat = new THREE.MeshToonMaterial({ map: makeSarungTex(), gradientMap: steps });
     const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.156, 0.112, 24), sarMat);
     wrap.position.set(0, 0.012, 0.009); wrap.scale.set(1.07, 1, 0.92); wrap.castShadow = !PHONE;
@@ -328,7 +328,7 @@ function buildTorsoPart(parent, addTo, itemId, anim) {
     addTo(parent, new THREE.TorusGeometry(0.128, 0.014, 7, 24), '#134e4a', 0, 0.065, 0.009, Math.PI / 2, 0, 0, 1.09, 0.94, 1);
     addTo(parent, new THREE.TorusGeometry(0.13, 0.005, 6, 24), '#facc15', 0, 0.056, 0.009, Math.PI / 2, 0, 0, 1.09, 0.94, 1, '#5a3b00');
   } else if (itemId === 'koko') {
-    // Abdurrahman: tailored ivory baju koko tunic with golden bordir texture, Mandarin V-notch collar & chest pocket
+    // Special boy set: tailored ivory baju koko tunic with golden bordir texture, Mandarin V-notch collar & chest pocket
     const kokoMat = new THREE.MeshToonMaterial({ map: makeKokoTex(), gradientMap: steps });
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.106, 0.13, 0.122, 24), kokoMat);
     body.position.set(0, 0.112, 0.011); body.rotation.y = Math.PI; body.scale.set(1.11, 1, 0.96); body.castShadow = !PHONE;
@@ -350,7 +350,7 @@ function buildTorsoPart(parent, addTo, itemId, anim) {
   }
 }
 
-// Builds the unrolled, magic-floating Islamic prayer mat (sajadah) directly on r.root so Abdurrahman sits on it.
+// Builds the unrolled, magic-floating prayer mat (sajadah) directly on r.root so the runner sits on it.
 function buildSajadah(parent, anim) {
   const root = new THREE.Group();
   root.position.set(0, 0.44, 0.18);
@@ -467,6 +467,10 @@ async function ownBody(model, file, idx) {
   }
   model.traverse(o => o.isMesh && o.material.color.setScalar(BRIGHT));
   // Anchors for unlockable presents directly on the head & torso bones
+  disposeAnchor(headAnchors[idx]);
+  disposeAnchor(torsoAnchors[idx]);
+  headAnchors[idx] = null;
+  torsoAnchors[idx] = null;
   const headBone = model.getObjectByName('head');
   if (headBone) {
     const anchor = new THREE.Group();
@@ -542,8 +546,9 @@ async function character(i, name, own) {
     if (mode === 'pause') return;
     face(dt);
     const sitting = Boolean(window.isRidingSajadah?.(i));
+    const entering = Boolean(window.isEnteringMosque?.(i));
     const want = sitting
-      ? (mode === 'done' ? 'emote-yes' : (mode === 'run' && duckT ? 'crouch' : 'idle'))
+      ? (mode === 'done' && !entering ? 'emote-yes' : (mode === 'run' && duckT ? 'crouch' : 'idle'))
       : (mode === 'menu' ? (i ? 'emote-yes' : 'idle') : mode === 'done' ? 'emote-yes'
         : duckT ? 'crouch' : jumpT ? 'jump' : 'sprint');
     if (want !== current) {
@@ -574,15 +579,15 @@ async function character(i, name, own) {
       const anim = gearAnims[i]?.sajadah;
       if (anim) {
         anim.root.position.y = Math.max(0.28, hipY - 0.11) + hoverY;
-        const tiltX = mode === 'run' ? (turboOn ? -0.12 : jumpT ? -0.18 : duckT ? 0.1 : 0) : 0;
+        const tiltX = entering ? -0.08 : mode === 'run' ? (turboOn ? -0.12 : jumpT ? -0.18 : duckT ? 0.1 : 0) : 0;
         anim.root.rotation.x += (tiltX - anim.root.rotation.x) * ease;
-        const flutterFreq = turboOn ? 24 : mode === 'run' ? 14 : 4;
-        const flutterAmp = turboOn ? 0.32 : mode === 'run' ? 0.18 : 0.06;
+        const flutterFreq = turboOn ? 24 : (mode === 'run' || entering) ? 14 : 4;
+        const flutterAmp = turboOn ? 0.32 : (mode === 'run' || entering) ? 0.16 : 0.06;
         anim.frontFringe.rotation.x = Math.sin(clock * flutterFreq) * flutterAmp;
         anim.backFringe.rotation.x = -Math.sin(clock * flutterFreq + 0.6) * flutterAmp;
         anim.glow.scale.set(0.85 + Math.sin(clock * 6) * 0.06, 1.25 + Math.sin(clock * 6) * 0.08, 1);
-        anim.glowMat.color.set(turboOn ? '#ffe03d' : '#2dd4bf');
-        anim.glowMat.opacity = turboOn ? 0.62 + Math.sin(clock * 14) * 0.12 : 0.34;
+        anim.glowMat.color.set(turboOn || entering ? '#ffe03d' : '#2dd4bf');
+        anim.glowMat.opacity = turboOn ? 0.62 + Math.sin(clock * 14) * 0.12 : entering ? 0.5 : 0.34;
       }
     } else {
       hoverY += (0 - hoverY) * ease;
@@ -593,8 +598,8 @@ async function character(i, name, own) {
     for (const a of arms) {
       a.moved.copy(a.arm.quaternion);
       a.fore.rotation.set(0, -a.s * bend, 0);
-      if (mode === 'done') a.arm.rotation.set(0, -a.s * turned * 0.45, a.s * (turned * (1.2 + Math.sin(clock * 12) * 0.3) - 0.77));
-      else if (sitting && mode === 'run') {
+      if (mode === 'done' && !entering) a.arm.rotation.set(0, -a.s * turned * 0.45, a.s * (turned * (1.2 + Math.sin(clock * 12) * 0.3) - 0.77));
+      else if (sitting && (mode === 'run' || entering)) {
         const turboOn = starT > 0;
         a.arm.rotation.set(turboOn ? -0.35 : -0.18, -a.s * 0.25, a.s * (turboOn ? -0.25 + Math.sin(clock * 10) * 0.08 : -0.58));
       }
@@ -678,8 +683,8 @@ async function beach() {
 const failed = e => console.error('Model not loaded:', e);
 const KIT = ['character-female-b', 'character-male-f'];
 const localHome = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
-const isAbd = localHome && /^abdurr?ahman$/i.test((names[1] || '').trim());
-const initialBoy = isAbd ? '../../../home/boy' : 'boy';
+const useLocalBoy = localHome && Boolean(window.isSpecialBoyName?.(names[1]));
+const initialBoy = useLocalBoy ? '../../../home/boy' : 'boy';
 window.initialBoyOwn = initialBoy;
 const restoreRunner = i => e => { failed(e); runners[i].body.visible = true; };
 const dressed = ['girl', initialBoy].map((own, i) =>
